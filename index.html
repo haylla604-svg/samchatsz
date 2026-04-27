@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SamChat | 100% Responsivo</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --bg-body: #f1f5f9;
+            --sent-msg: #6366f1;
+            --received-msg: #ffffff;
+            --text-main: #1e293b;
+        }
+
+        /* Reset e Base para Mobile */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', -apple-system, sans-serif; }
+        
+        body, html { 
+            height: 100%; 
+            width: 100%; 
+            overflow: hidden; 
+            background: var(--bg-body);
+            position: fixed; /* Previne scroll elástico no iOS */
+        }
+
+        /* --- AUTH OVERLAY --- */
+        #auth-overlay {
+            position: fixed; inset: 0; 
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px;
+        }
+        .auth-card {
+            background: white; padding: 30px; border-radius: 24px;
+            width: 100%; max-width: 400px; box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+            text-align: center;
+        }
+        .auth-card input {
+            width: 100%; padding: 14px; margin-bottom: 12px;
+            border: 2px solid #f1f5f9; border-radius: 12px; outline: none; font-size: 16px;
+        }
+        .auth-card button {
+            width: 100%; padding: 14px; background: var(--primary);
+            color: white; border: none; border-radius: 12px; font-weight: bold; cursor: pointer;
+        }
+
+        /* --- CHAT CONTAINER --- */
+        .chat-container { 
+            width: 100vw; height: 100vh; display: none; flex-direction: column; 
+            background: var(--bg-body); 
+        }
+
+        /* HEADER */
+        .chat-header {
+            padding: 12px 16px; background: white; display: flex;
+            align-items: center; justify-content: space-between;
+            border-bottom: 1px solid #e2e8f0; z-index: 10;
+        }
+        .avatar {
+            width: 38px; height: 38px; background: var(--primary);
+            border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; color: white; font-weight: bold; margin-right: 10px;
+        }
+
+        /* MENSAGENS (Scroll Suave) */
+        .chat-messages {
+            flex: 1; padding: 15px; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 10px;
+            -webkit-overflow-scrolling: touch;
+        }
+        .message {
+            max-width: 85%; padding: 10px 14px; border-radius: 18px;
+            font-size: 0.95rem; line-height: 1.4; word-wrap: break-word;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+        .message.sent {
+            align-self: flex-end; background: var(--sent-msg); color: white;
+            border-bottom-right-radius: 4px;
+        }
+        .message.received {
+            align-self: flex-start; background: var(--received-msg); color: var(--text-main);
+            border-bottom-left-radius: 4px; border: 1px solid #e2e8f0;
+        }
+
+        /* ÁREA DE INPUT (Ajustada para Notch de celular) */
+        .chat-input-area {
+            padding: 12px 16px; background: white; display: flex;
+            align-items: center; gap: 10px; border-top: 1px solid #e2e8f0;
+            padding-bottom: calc(12px + env(safe-area-inset-bottom));
+        }
+        #message-input {
+            flex: 1; padding: 10px 18px; border: 1px solid #e2e8f0;
+            border-radius: 22px; outline: none; font-size: 16px; background: #f8fafc;
+        }
+        .send-btn {
+            background: var(--primary); color: white; border: none;
+            width: 44px; height: 44px; border-radius: 50%; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+
+        /* Ajustes para telas maiores (Desktop) */
+        @media (min-width: 768px) {
+            .chat-messages, .chat-input-area { padding-left: 25%; padding-right: 25%; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="auth-overlay">
+    <div class="auth-card">
+        <h1 style="color: var(--primary); margin-bottom: 5px;">SamChat</h1>
+        <p id="auth-title" style="color: #64748b; margin-bottom: 20px; font-size: 0.9rem;">Entre para começar</p>
+        <input type="email" id="auth-email" placeholder="E-mail">
+        <input type="password" id="auth-password" placeholder="Senha">
+        <button id="btn-auth">Entrar</button>
+        <p style="margin-top: 15px; font-size: 0.85rem; color: #94a3b8;">
+            <span id="auth-switch-text">Não tem conta?</span> 
+            <a href="#" id="toggle-auth" style="color: var(--primary); font-weight: bold; text-decoration: none;">Cadastre-se</a>
+        </p>
+    </div>
+</div>
+
+<div class="chat-container" id="main-chat">
+    <header class="chat-header">
+        <div style="display: flex; align-items: center;">
+            <div class="avatar">SC</div>
+            <div>
+                <h2 style="font-size: 0.9rem; color: #1e293b;">SamChat Global</h2>
+                <span style="font-size: 0.75rem; color: #10b981;">● Online</span>
+            </div>
+        </div>
+        <button onclick="logout()" style="background:none; border:none; color:#94a3b8; font-size: 1.1rem; cursor:pointer;">
+            <i class="fas fa-sign-out-alt"></i>
+        </button>
+    </header>
+
+    <div class="chat-messages" id="chat-box"></div>
+
+    <div class="chat-input-area">
+        <input type="text" id="message-input" placeholder="Sua mensagem..." autocomplete="off">
+        <button class="send-btn" id="btn-send">
+            <i class="fas fa-paper-plane"></i>
+        </button>
+    </div>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+    // Configuração do Firebase
+    const firebaseConfig = {
+        apiKey: "AIzaSyALvqgNDrwilF7HIO2yXPQ4eZpPLgB1R3Q",
+        authDomain: "chat01-6aa0a.firebaseapp.com",
+        projectId: "chat01-6aa0a",
+        storageBucket: "chat01-6aa0a.firebasestorage.app",
+        messagingSenderId: "481811378252",
+        appId: "1:481811378252:web:2ef7ceefb082a7bac004e9"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const auth = getAuth(app);
+    const messagesCol = collection(db, "messages");
+
+    const authOverlay = document.getElementById('auth-overlay');
+    const mainChat = document.getElementById('main-chat');
+    const btnAuth = document.getElementById('btn-auth');
+    const toggleAuth = document.getElementById('toggle-auth');
+    const msgInput = document.getElementById('message-input');
+    const chatBox = document.getElementById('chat-box');
+
+    let isSignUp = false;
+
+    toggleAuth.onclick = (e) => {
+        e.preventDefault();
+        isSignUp = !isSignUp;
+        document.getElementById('auth-title').innerText = isSignUp ? "Crie sua conta" : "Entre para começar";
+        btnAuth.innerText = isSignUp ? "Cadastrar" : "Entrar";
+        toggleAuth.innerText = isSignUp ? "Fazer Login" : "Cadastre-se";
+    };
+
+    btnAuth.onclick = async () => {
+        const email = document.getElementById('auth-email').value;
+        const pass = document.getElementById('auth-password').value;
+        try {
+            if(isSignUp) await createUserWithEmailAndPassword(auth, email, pass);
+            else await signInWithEmailAndPassword(auth, email, pass);
+        } catch(e) { alert("Erro: " + e.message); }
+    };
+
+    window.logout = () => signOut(auth);
+
+    onAuthStateChanged(auth, (user) => {
+        if (user) {
+            authOverlay.style.display = 'none';
+            mainChat.style.display = 'flex';
+            loadMsgs(user.uid);
+        } else {
+            authOverlay.style.display = 'flex';
+            mainChat.style.display = 'none';
+        }
+    });
+
+    async function send() {
+        const text = msgInput.value.trim();
+        if(text && auth.currentUser) {
+            await addDoc(messagesCol, { text, senderId: auth.currentUser.uid, timestamp: serverTimestamp() });
+            msgInput.value = "";
+        }
+    }
+
+    function loadMsgs(uid) {
+        const q = query(messagesCol, orderBy("timestamp", "asc"));
+        onSnapshot(q, (snap) => {
+            chatBox.innerHTML = "";
+            snap.forEach(doc => {
+                const data = doc.data();
+                const d = document.createElement('div');
+                d.className = `message ${data.senderId === uid ? 'sent' : 'received'}`;
+                d.textContent = data.text;
+                chatBox.appendChild(d);
+            });
+            chatBox.scrollTop = chatBox.scrollHeight;
+        });
+    }
+
+    document.getElementById('btn-send').onclick = send;
+    msgInput.onkeypress = (e) => { if(e.key === "Enter") send(); };
+</script>
+</body>
+</html>
